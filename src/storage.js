@@ -1,7 +1,9 @@
-import { INITIAL_CARS, INITIAL_BOOKINGS } from "./data.js";
+import { INITIAL_CARS, INITIAL_BOOKINGS, INITIAL_REVIEWS } from "./data.js";
 
 const CARS_KEY = "riderent_cars";
 const BOOKINGS_KEY = "riderent_bookings";
+
+const REVIEWS_KEY = "riderent_reviews";
 
 export function initializeDatabase() {
   if (!localStorage.getItem(CARS_KEY)) {
@@ -9,6 +11,9 @@ export function initializeDatabase() {
   }
   if (!localStorage.getItem(BOOKINGS_KEY)) {
     localStorage.setItem(BOOKINGS_KEY, JSON.stringify(INITIAL_BOOKINGS));
+  }
+  if (!localStorage.getItem(REVIEWS_KEY)) {
+    localStorage.setItem(REVIEWS_KEY, JSON.stringify(INITIAL_REVIEWS));
   }
 }
 
@@ -152,3 +157,43 @@ export function getCarBookedDates(carId) {
   });
   return dates;
 }
+
+// Reviews Operations
+export function getReviews() {
+  initializeDatabase();
+  return JSON.parse(localStorage.getItem(REVIEWS_KEY)) || [];
+}
+
+export function getReviewsForCar(carId) {
+  const reviews = getReviews();
+  return reviews.filter(r => r.carId === carId);
+}
+
+export function addReview(reviewData) {
+  const reviews = getReviews();
+  const newReview = {
+    ...reviewData,
+    id: `rev-${Date.now()}`,
+    rating: parseInt(reviewData.rating) || 5,
+    date: new Date().toISOString()
+  };
+  
+  reviews.push(newReview);
+  localStorage.setItem(REVIEWS_KEY, JSON.stringify(reviews));
+
+  // Recalculate average rating of the car
+  const cars = getCars();
+  const carIndex = cars.findIndex(c => c.id === reviewData.carId);
+  if (carIndex !== -1) {
+    const carReviews = reviews.filter(r => r.carId === reviewData.carId);
+    const sum = carReviews.reduce((s, r) => s + r.rating, 0);
+    const avg = carReviews.length > 0 ? sum / carReviews.length : 5.0;
+    
+    // Round to 1 decimal place
+    cars[carIndex].rating = Math.round(avg * 10) / 10;
+    saveCars(cars);
+  }
+
+  return newReview;
+}
+

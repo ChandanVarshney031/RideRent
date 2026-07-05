@@ -8,7 +8,9 @@ import {
   updateBookingStatus, 
   updateBookingPaymentStatus, 
   isCarAvailable,
-  getCarBookedDates
+  getCarBookedDates,
+  getReviewsForCar,
+  addReview
 } from "./src/storage.js";
 import { getAdminDashboardStats } from "./src/admin.js";
 
@@ -310,8 +312,65 @@ function renderCatalog() {
 }
 
 /* ==========================================
-   CAR DETAIL MODAL LOGIC
+   CAR DETAIL MODAL LOGIC & REVIEWS
    ========================================== */
+
+function renderReviewsList(carId, containerEl, countEl) {
+  const reviews = getReviewsForCar(carId);
+  countEl.textContent = reviews.length;
+  containerEl.innerHTML = "";
+
+  if (reviews.length === 0) {
+    containerEl.innerHTML = `
+      <div style="padding: 24px; text-align: center; color: var(--text-secondary); background-color: var(--bg-secondary); border-radius: var(--border-radius-md); border: 1px dashed var(--border-color); grid-column: 1 / -1; width:100%;">
+        <i data-lucide="message-square" style="width: 32px; height: 32px; margin-bottom: 8px; color: var(--text-muted);"></i>
+        <p style="font-size:0.85rem;">No reviews yet for this vehicle. Be the first to write one!</p>
+      </div>
+    `;
+    lucide.createIcons();
+    return;
+  }
+
+  // Show newest reviews first
+  const sortedReviews = [...reviews].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+  sortedReviews.forEach(rev => {
+    const card = document.createElement("div");
+    card.className = "review-card";
+    
+    // Generate stars HTML
+    let starsHtml = "";
+    for (let i = 1; i <= 5; i++) {
+      if (i <= rev.rating) {
+        starsHtml += `<i data-lucide="star" style="width: 14px; height: 14px; fill: #fbbf24; color: #fbbf24;"></i>`;
+      } else {
+        starsHtml += `<i data-lucide="star" style="width: 14px; height: 14px; color: var(--text-muted);"></i>`;
+      }
+    }
+
+    const dateDisplay = formatDateDisplay(rev.date.split("T")[0]);
+    const initial = rev.userName ? rev.userName.charAt(0) : "U";
+
+    card.innerHTML = `
+      <div class="review-card-header">
+        <div class="review-user-info">
+          <div class="user-avatar-initial">${initial}</div>
+          <div class="review-user-details">
+            <span class="review-user-name">${rev.userName}</span>
+            <span class="review-date">${dateDisplay}</span>
+          </div>
+        </div>
+        <div class="review-stars">
+          ${starsHtml}
+        </div>
+      </div>
+      <p class="review-comment">${rev.comment}</p>
+    `;
+    containerEl.appendChild(card);
+  });
+  
+  lucide.createIcons();
+}
 
 function openDetailsModal(car) {
   selectedCar = car;
@@ -323,70 +382,125 @@ function openDetailsModal(car) {
   let endVal = bookingDates.end || "";
 
   // Prepare modal template
+  const reviews = getReviewsForCar(car.id);
+
   container.innerHTML = `
-    <!-- Left Column Image -->
-    <div class="detail-image-section">
-      <img src="${car.image}" alt="${car.brand} ${car.model}">
-    </div>
-    
-    <!-- Right Column Information -->
-    <div class="detail-info-section">
-      <span class="detail-brand">${car.brand}</span>
-      <h2 class="detail-title">${car.model} (${car.year})</h2>
-      <p class="detail-desc">${car.description || "Indulge in premium comfort and top-tier handling. Perfect for weekend getaways, business trips, or making a grand entrance."}</p>
+    <!-- Top Details Grid -->
+    <div class="detail-modal-grid">
+      <!-- Left Column Image -->
+      <div class="detail-image-section">
+        <img src="${car.image}" alt="${car.brand} ${car.model}">
+      </div>
       
-      <div class="detail-specs-grid">
-        <div class="detail-spec-pill">
-          <i data-lucide="fuel"></i>
-          <div class="detail-spec-info">
-            <label>Fuel Type</label>
-            <span>${car.fuel}</span>
+      <!-- Right Column Information -->
+      <div class="detail-info-section">
+        <span class="detail-brand">${car.brand}</span>
+        <h2 class="detail-title">${car.model} (${car.year})</h2>
+        <p class="detail-desc">${car.description || "Indulge in premium comfort and top-tier handling. Perfect for weekend getaways, business trips, or making a grand entrance."}</p>
+        
+        <div class="detail-specs-grid">
+          <div class="detail-spec-pill">
+            <i data-lucide="fuel"></i>
+            <div class="detail-spec-info">
+              <label>Fuel Type</label>
+              <span>${car.fuel}</span>
+            </div>
+          </div>
+          <div class="detail-spec-pill">
+            <i data-lucide="gauge"></i>
+            <div class="detail-spec-info">
+              <label>Gearbox</label>
+              <span>${car.transmission}</span>
+            </div>
+          </div>
+          <div class="detail-spec-pill">
+            <i data-lucide="users"></i>
+            <div class="detail-spec-info">
+              <label>Capacity</label>
+              <span>${car.seats} Passengers</span>
+            </div>
+          </div>
+          <div class="detail-spec-pill">
+            <i data-lucide="star" style="color: #fbbf24;"></i>
+            <div class="detail-spec-info">
+              <label>Rating</label>
+              <span id="detail-modal-rating-text">${car.rating.toFixed(1)} / 5.0</span>
+            </div>
           </div>
         </div>
-        <div class="detail-spec-pill">
-          <i data-lucide="gauge"></i>
-          <div class="detail-spec-info">
-            <label>Gearbox</label>
-            <span>${car.transmission}</span>
+
+        <!-- Availability Date Checker Widget -->
+        <div class="modal-availability-checker">
+          <div class="availability-title">
+            <i data-lucide="calendar"></i> Check Rental Dates
           </div>
-        </div>
-        <div class="detail-spec-pill">
-          <i data-lucide="users"></i>
-          <div class="detail-spec-info">
-            <label>Capacity</label>
-            <span>${car.seats} Passengers</span>
+          <div class="availability-inputs">
+            <div style="flex: 1;">
+              <label style="font-size: 0.75rem; color: var(--text-secondary); display:block; margin-bottom:4px;">Pickup</label>
+              <input type="date" id="modal-start-date" class="form-control" value="${startVal}">
+            </div>
+            <div style="flex: 1;">
+              <label style="font-size: 0.75rem; color: var(--text-secondary); display:block; margin-bottom:4px;">Return</label>
+              <input type="date" id="modal-end-date" class="form-control" value="${endVal}">
+            </div>
           </div>
-        </div>
-        <div class="detail-spec-pill">
-          <i data-lucide="star" style="color: #fbbf24;"></i>
-          <div class="detail-spec-info">
-            <label>Rating</label>
-            <span>${car.rating.toFixed(1)} / 5.0</span>
-          </div>
+
+          <div id="modal-date-feedback" class="availability-feedback hidden"></div>
+
+          <button class="btn btn-primary btn-block btn-lg" id="btn-proceed-checkout" disabled>
+            Rent For $${car.price}/Day
+          </button>
         </div>
       </div>
+    </div>
 
-      <!-- Availability Date Checker Widget -->
-      <div class="modal-availability-checker">
-        <div class="availability-title">
-          <i data-lucide="calendar"></i> Check Rental Dates
-        </div>
-        <div class="availability-inputs">
-          <div style="flex: 1;">
-            <label style="font-size: 0.75rem; color: var(--text-secondary); display:block; margin-bottom:4px;">Pickup</label>
-            <input type="date" id="modal-start-date" class="form-control" value="${startVal}">
+    <!-- Full Width Reviews Section -->
+    <div class="detail-reviews-section">
+      <div class="reviews-header-row">
+        <h3><i data-lucide="message-square" style="color:var(--accent-primary);"></i> Customer Reviews (<span id="modal-reviews-count">${reviews.length}</span>)</h3>
+      </div>
+      
+      <div class="reviews-layout">
+        <!-- Left: Reviews list -->
+        <div class="reviews-list-col">
+          <div class="reviews-list" id="modal-reviews-list-container">
+            <!-- Dynamically populated -->
           </div>
-          <div style="flex: 1;">
-            <label style="font-size: 0.75rem; color: var(--text-secondary); display:block; margin-bottom:4px;">Return</label>
-            <input type="date" id="modal-end-date" class="form-control" value="${endVal}">
-          </div>
         </div>
 
-        <div id="modal-date-feedback" class="availability-feedback hidden"></div>
+        <!-- Right: Submit Review Form -->
+        <div class="review-form-col">
+          <div class="review-form-card">
+            <h4>Share Your Experience</h4>
+            <p>Tell others what you think about renting this vehicle.</p>
+            
+            <form id="details-add-review-form">
+              <div class="form-group">
+                <label class="required-field">Your Rating</label>
+                <div class="star-rating-selector" id="star-rating-buttons">
+                  <button type="button" class="star-btn active" data-value="1" title="1 Star"><i data-lucide="star"></i></button>
+                  <button type="button" class="star-btn active" data-value="2" title="2 Stars"><i data-lucide="star"></i></button>
+                  <button type="button" class="star-btn active" data-value="3" title="3 Stars"><i data-lucide="star"></i></button>
+                  <button type="button" class="star-btn active" data-value="4" title="4 Stars"><i data-lucide="star"></i></button>
+                  <button type="button" class="star-btn active" data-value="5" title="5 Stars"><i data-lucide="star"></i></button>
+                </div>
+                <input type="hidden" id="review-input-rating" value="5">
+              </div>
 
-        <button class="btn btn-primary btn-block btn-lg" id="btn-proceed-checkout" disabled>
-          Rent For $${car.price}/Day
-        </button>
+              <div class="form-group">
+                <label for="review-input-name" class="required-field">Your Name</label>
+                <input type="text" id="review-input-name" class="form-control" placeholder="Jane Doe" required>
+              </div>
+
+              <div class="form-group">
+                <label for="review-input-comment" class="required-field">Comments</label>
+                <textarea id="review-input-comment" class="form-control" rows="3" placeholder="Tell us about performance, cleanliness..." required></textarea>
+              </div>
+
+              <button type="submit" class="btn btn-secondary btn-block">Submit Review</button>
+            </form>
+          </div>
+        </div>
       </div>
     </div>
   `;
@@ -450,6 +564,84 @@ function openDetailsModal(car) {
 
   // Trigger once initially if dates are set
   triggerAvailabilityCheck();
+
+  // Render list of reviews
+  const reviewsContainer = document.getElementById("modal-reviews-list-container");
+  const reviewsCount = document.getElementById("modal-reviews-count");
+  renderReviewsList(car.id, reviewsContainer, reviewsCount);
+
+  // Setup star rating click / hover effects
+  const starBtns = document.querySelectorAll("#star-rating-buttons .star-btn");
+  const ratingInput = document.getElementById("review-input-rating");
+  
+  const updateStarsUI = (val) => {
+    starBtns.forEach(btn => {
+      const btnVal = parseInt(btn.getAttribute("data-value"));
+      if (btnVal <= val) {
+        btn.classList.add("active");
+      } else {
+        btn.classList.remove("active");
+      }
+    });
+  };
+
+  starBtns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      const val = parseInt(btn.getAttribute("data-value"));
+      ratingInput.value = val;
+      updateStarsUI(val);
+    });
+
+    btn.addEventListener("mouseenter", () => {
+      const val = parseInt(btn.getAttribute("data-value"));
+      starBtns.forEach(b => {
+        if (parseInt(b.getAttribute("data-value")) <= val) {
+          b.classList.add("hovered");
+        } else {
+          b.classList.remove("hovered");
+        }
+      });
+    });
+
+    btn.addEventListener("mouseleave", () => {
+      starBtns.forEach(b => b.classList.remove("hovered"));
+    });
+  });
+
+  // Wire submission form handler
+  const reviewForm = document.getElementById("details-add-review-form");
+  reviewForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const userName = document.getElementById("review-input-name").value.trim();
+    const comment = document.getElementById("review-input-comment").value.trim();
+    const rating = parseInt(ratingInput.value);
+
+    // Save review
+    addReview({
+      carId: car.id,
+      userName,
+      comment,
+      rating
+    });
+
+    // Reset review form inputs
+    reviewForm.reset();
+    ratingInput.value = 5;
+    updateStarsUI(5);
+
+    // Refresh reviews UI list
+    renderReviewsList(car.id, reviewsContainer, reviewsCount);
+
+    // Refresh average rating displays
+    const updatedCars = getCars();
+    const updatedCar = updatedCars.find(c => c.id === car.id);
+    if (updatedCar) {
+      document.getElementById("detail-modal-rating-text").textContent = `${updatedCar.rating.toFixed(1)} / 5.0`;
+    }
+
+    // Refresh main catalog cards so rating is updated in fleet view
+    renderCatalog();
+  });
 
   // Proceed checkout listener
   document.getElementById("btn-proceed-checkout").addEventListener("click", () => {

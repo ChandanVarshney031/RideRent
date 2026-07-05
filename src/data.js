@@ -165,3 +165,47 @@ export const INITIAL_BOOKINGS = [
     createdAt: "2026-07-04T09:00:00Z"
   }
 ];
+
+export const INITIAL_REVIEWS = [
+  {
+    id: "rev-1",
+    carId: "car-1",
+    userName: "John Doe",
+    rating: 5,
+    comment: "Absolutely mind-blowing acceleration! Extremely clean and advanced interior. Seating comfort is amazing.",
+    date: "2026-06-28T10:00:00Z"
+  },
+  {
+    id: "rev-2",
+    carId: "car-1",
+    userName: "Alice Cooper",
+    rating: 4,
+    comment: "Incredible tech and speed. Range was solid, but Autopilot takes some getting used to.",
+    date: "2026-07-02T15:30:00Z"
+  },
+  {
+    id: "rev-3",
+    carId: "car-2",
+    userName: "Michael S.",
+    rating: 5,
+    comment: "The GT3 RS is a masterpiece of engineering. Unbelievable downforce and handling on mountain passes.",
+    date: "2026-06-30T18:45:00Z"
+  },
+  {
+    id: "rev-4",
+    carId: "car-3",
+    userName: "Robert D.",
+    rating: 5,
+    comment: "Stunning coupe, aggressive performance. The inline-6 engine sound is pure luxury.",
+    date: "2026-07-03T12:00:00Z"
+  },
+  {
+    id: "rev-5",
+    carId: "car-3",
+    userName: "Sarah C.",
+    rating: 4,
+    comment: "Great suspension and response. Inside cabin noise is a bit high, but that's expected of a sport model.",
+    date: "2026-07-04T09:15:00Z"
+  }
+];
+
