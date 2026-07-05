@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RideRent | Premium Car Rental & Fleet Management</title>
+  <!-- Google Fonts: Outfit and Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons via CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body class="dark-theme">
+  <!-- Navbar -->
+  <header class="app-header">
+    <div class="container header-container">
+      <div class="logo" id="nav-logo">
+        <i data-lucide="car" class="logo-icon"></i>
+        <span class="logo-text">Ride<span>Rent</span></span>
+      </div>
+      <nav class="app-nav">
+        <button class="nav-link active" id="btn-nav-explore" data-target="explore-view">
+          <i data-lucide="compass"></i> Explore Fleet
+        </button>
+        <button class="nav-link" id="btn-nav-bookings" data-target="bookings-view">
+          <i data-lucide="calendar"></i> My Bookings
+        </button>
+        <button class="nav-link admin-toggle-btn" id="btn-nav-admin" data-target="admin-view">
+          <i data-lucide="shield-check"></i> Admin Portal
+        </button>
+      </nav>
+      <div class="header-actions">
+        <button class="theme-toggle" id="theme-toggle-btn" title="Toggle theme">
+          <i data-lucide="sun" class="sun-icon"></i>
+          <i data-lucide="moon" class="moon-icon"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main container">
+    <!-- View 1: Explore Fleet -->
+    <section id="explore-view" class="app-view active">
+      <!-- Hero Banner -->
+      <div class="hero-section">
+        <div class="hero-content">
+          <span class="hero-badge">Premium Rental Service</span>
+          <h1 class="hero-title">Rent the Ride of Your Dreams</h1>
+          <p class="hero-subtitle">Discover curated luxury, performance, and electric cars. Transparent pricing, instant availability, and seamless checkout.</p>
+          
+          <!-- Hero Search Widget -->
+          <div class="hero-search-card">
+            <div class="search-field">
+              <label><i data-lucide="calendar-days"></i> Pickup Date</label>
+              <input type="date" id="hero-start-date">
+            </div>
+            <div class="search-field">
+              <label><i data-lucide="calendar-check"></i> Return Date</label>
+              <input type="date" id="hero-end-date">
+            </div>
+            <button class="btn btn-primary btn-search" id="hero-search-btn">
+              Check Global Availability
+            </button>
+          </div>
+        </div>
+        <div class="hero-glow"></div>
+      </div>
+
+      <!-- Filters & Catalog Header -->
+      <div class="catalog-section">
+        <aside class="catalog-sidebar">
+          <div class="sidebar-header">
+            <h3><i data-lucide="sliders-horizontal"></i> Filters</h3>
+            <button class="btn-clear-filters" id="btn-clear-filters">Reset All</button>
+          </div>
+          
+          <div class="filter-group">
+            <label for="search-input">Search Cars</label>
+            <div class="search-wrapper">
+              <i data-lucide="search"></i>
+              <input type="text" id="search-input" placeholder="Brand, model, specs...">
+            </div>
+          </div>
+
+          <div class="filter-group">
+            <label>Category</label>
+            <div class="category-pills" id="category-filter-pills">
+              <button class="pill active" data-category="all">All</button>
+              <button class="pill" data-category="EV">EV (Electric)</button>
+              <button class="pill" data-category="SUV">SUV</button>
+              <button class="pill" data-category="Coupe">Coupe</button>
+              <button class="pill" data-category="Sedan">Sedan</button>
+            </div>
+          </div>
+
+          <div class="filter-group">
+            <label>Max Price / Day ($<span id="price-slider-value">400</span>)</label>
+            <input type="range" id="price-filter" min="50" max="500" step="10" value="450" class="range-slider">
+            <div class="range-labels">
+              <span>$50</span>
+              <span>$500</span>
+            </div>
+          </div>
+
+          <div class="filter-group">
+            <label for="fuel-filter">Fuel / Power Source</label>
+            <select id="fuel-filter" class="form-select">
+              <option value="all">All Power Types</option>
+              <option value="Electric">Electric</option>
+              <option value="Petrol">Petrol</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label for="transmission-filter">Transmission</label>
+            <select id="transmission-filter" class="form-select">
+              <option value="all">All Transmissions</option>
+              <option value="Automatic">Automatic</option>
+              <option value="Manual">Manual</option>
+            </select>
+          </div>
+        </aside>
+
+        <div class="catalog-main">
+          <div class="catalog-toolbar">
+            <div class="results-count">
+              Found <span id="cars-count-val">0</span> premium vehicles
+            </div>
+            <div class="sort-selector">
+              <label for="sort-select"><i data-lucide="arrow-up-down"></i> Sort by</label>
+              <select id="sort-select" class="form-select select-sm">
+                <option value="recommended">Recommended</option>
+                <option value="price-low">Price: Low to High</option>
+                <option value="price-high">Price: High to Low</option>
+                <option value="rating">Top Rated</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Car Catalog Grid -->
+          <div class="car-grid" id="cars-catalog-grid">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- View 2: Customer Bookings -->
+    <section id="bookings-view" class="app-view">
+      <div class="view-header">
+        <h2 class="view-title">Manage Your Bookings</h2>
+        <p class="view-description">View, track, or cancel your active rental orders instantly.</p>
+      </div>
+
+      <!-- Booking Lookup Card -->
+      <div class="booking-lookup-card">
+        <h3><i data-lucide="search"></i> Locate Your Rentals</h3>
+        <p>Enter the email address you used to book your car to view details and history.</p>
+        <div class="lookup-form-row">
+          <input type="email" id="lookup-email-input" class="form-control" placeholder="your.email@example.com">
+          <button class="btn btn-primary" id="btn-lookup-bookings">Search Bookings</button>
+        </div>
+      </div>
+
+      <div class="lookup-results-section hidden" id="lookup-results-section">
+        <h3 class="results-title">Bookings associated with <span id="searched-email-text" class="text-gradient"></span></h3>
+        <div class="bookings-list-grid" id="customer-bookings-list">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+    </section>
+
+    <!-- View 3: Admin Dashboard -->
+    <section id="admin-view" class="app-view">
+      <div class="view-header flex-header">
+        <div>
+          <h2 class="view-title">Admin Dashboard</h2>
+          <p class="view-description">Control system statistics, manage reservations, and configure fleet inventory.</p>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-primary" id="btn-admin-add-car">
+            <i data-lucide="plus-circle"></i> Add New Vehicle
+          </button>
+        </div>
+      </div>
+
+      <!-- Stats Counters Grid -->
+      <div class="admin-stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon-wrapper wallet"><i data-lucide="banknote"></i></div>
+          <div class="stat-info">
+            <span class="stat-label">Total Earnings</span>
+            <h3 class="stat-value" id="stat-earnings">$0</h3>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon-wrapper calendar"><i data-lucide="calendar-range"></i></div>
+          <div class="stat-info">
+            <span class="stat-label">Active Rentals</span>
+            <h3 class="stat-value" id="stat-active-rentals">0</h3>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon-wrapper car"><i data-lucide="car-front"></i></div>
+          <div class="stat-info">
+            <span class="stat-label">Total Fleet</span>
+            <h3 class="stat-value" id="stat-fleet-size">0</h3>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon-wrapper rate"><i data-lucide="percent"></i></div>
+          <div class="stat-info">
+            <span class="stat-label">Availability Rate</span>
+            <h3 class="stat-value" id="stat-availability-rate">100%</h3>
+          </div>
+        </div>
+      </div>
+
+      <!-- Admin Management Tabs -->
+      <div class="admin-tabs-section">
+        <div class="tabs-header">
+          <button class="tab-btn active" data-tab="tab-bookings">
+            <i data-lucide="list-ordered"></i> Bookings Manager
+          </button>
+          <button class="tab-btn" data-tab="tab-inventory">
+            <i data-lucide="settings-2"></i> Inventory Manager
+          </button>
+        </div>
+
+        <!-- Sub-view 1: Bookings Management -->
+        <div class="tab-content active" id="tab-bookings">
+          <div class="table-card">
+            <div class="table-header-row">
+              <h3><i data-lucide="calendar-check-2"></i> All Reservation Records</h3>
+              <div class="table-search">
+                <i data-lucide="search"></i>
+                <input type="text" id="admin-bookings-search" placeholder="Search by customer email or vehicle...">
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>Booking ID</th>
+                    <th>Customer</th>
+                    <th>Vehicle</th>
+                    <th>Dates</th>
+                    <th>Total</th>
+                    <th>Payment</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-bookings-table-body">
+                  <!-- Dynamically populated -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sub-view 2: Inventory Management -->
+        <div class="tab-content" id="tab-inventory">
+          <div class="table-card">
+            <div class="table-header-row">
+              <h3><i data-lucide="car"></i> Fleet Registry</h3>
+              <div class="table-search">
+                <i data-lucide="search"></i>
+                <input type="text" id="admin-inventory-search" placeholder="Search by brand or model...">
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>Vehicle</th>
+                    <th>Year</th>
+                    <th>Category</th>
+                    <th>Rate/Day</th>
+                    <th>Specs</th>
+                    <th>Rating</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-inventory-table-body">
+                  <!-- Dynamically populated -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container footer-container">
+      <p>&copy; 2026 RideRent Premium. All Rights Reserved.</p>
+      <div class="footer-meta">
+        <span>Local Time: <strong id="footer-time-display">2026-07-05</strong></span>
+        <span class="divider">|</span>
+        <button id="btn-reset-db" class="btn-link" title="Revert to original state">Reset Local Database</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modal 1: Car Details & Availability -->
+  <div class="modal-overlay hidden" id="car-details-modal">
+    <div class="modal-container detail-modal-container">
+      <button class="modal-close" id="btn-close-details-modal">
+        <i data-lucide="x"></i>
+      </button>
+      <div class="detail-modal-grid" id="detail-modal-content">
+        <!-- Dynamically populated -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Booking & Payment Checkout -->
+  <div class="modal-overlay hidden" id="checkout-modal">
+    <div class="modal-container checkout-modal-container">
+      <button class="modal-close" id="btn-close-checkout-modal">
+        <i data-lucide="x"></i>
+      </button>
+      <div class="checkout-modal-layout">
+        <!-- Checkout Form Left -->
+        <div class="checkout-form-section">
+          <h2>Complete Your Booking</h2>
+          <p class="section-subtitle">Confirm details and process your payment simulation below.</p>
+          
+          <form id="checkout-payment-form" class="checkout-form">
+            <div class="form-section-title"><i data-lucide="user"></i> Contact Information</div>
+            <div class="form-row">
+              <div class="form-group col-6">
+                <label for="checkout-name" class="required-field">Full Name</label>
+                <input type="text" id="checkout-name" class="form-control" placeholder="Alex Smith" required>
+              </div>
+              <div class="form-group col-6">
+                <label for="checkout-email" class="required-field">Email Address</label>
+                <input type="email" id="checkout-email" class="form-control" placeholder="alex.smith@example.com" required>
+              </div>
+            </div>
+
+            <div class="form-section-title"><i data-lucide="credit-card"></i> Card Details (Simulation)</div>
+            <div class="form-group">
+              <label for="checkout-card-name" class="required-field">Name on Card</label>
+              <input type="text" id="checkout-card-name" class="form-control" placeholder="ALEX SMITH" required>
+            </div>
+            <div class="form-group">
+              <label for="checkout-card-number" class="required-field">Card Number</label>
+              <div class="input-icon-wrapper">
+                <i data-lucide="credit-card" class="input-icon"></i>
+                <input type="text" id="checkout-card-number" class="form-control pl-icon" placeholder="4111 2222 3333 4444" minlength="19" maxlength="19" required>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group col-6">
+                <label for="checkout-card-expiry" class="required-field">Expiration (MM/YY)</label>
+                <input type="text" id="checkout-card-expiry" class="form-control" placeholder="12/28" minlength="5" maxlength="5" required>
+              </div>
+              <div class="form-group col-6">
+                <label for="checkout-card-cvc" class="required-field">CVC</label>
+                <input type="text" id="checkout-card-cvc" class="form-control" placeholder="123" minlength="3" maxlength="4" required>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-submit-payment">
+              <span>Securely Pay & Confirm Reservation</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Checkout Pricing Right -->
+        <div class="checkout-summary-section" id="checkout-summary-details">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Add / Edit Car Inventory -->
+  <div class="modal-overlay hidden" id="car-form-modal">
+    <div class="modal-container form-modal-container">
+      <button class="modal-close" id="btn-close-car-modal">
+        <i data-lucide="x"></i>
+      </button>
+      <h2 id="car-modal-title">Add New Vehicle</h2>
+      <p class="section-subtitle" id="car-modal-subtitle">Register a premium vehicle to the RideRent fleet registry.</p>
+      
+      <form id="admin-car-form" class="modal-form">
+        <input type="hidden" id="car-form-id">
+        <div class="form-row">
+          <div class="form-group col-6">
+            <label for="car-form-brand" class="required-field">Brand</label>
+            <input type="text" id="car-form-brand" class="form-control" placeholder="Porsche" required>
+          </div>
+          <div class="form-group col-6">
+            <label for="car-form-model" class="required-field">Model</label>
+            <input type="text" id="car-form-model" class="form-control" placeholder="911 GT3" required>
+          </div>
+        </div>
+        
+        <div class="form-row">
+          <div class="form-group col-4">
+            <label for="car-form-year" class="required-field">Year</label>
+            <input type="number" id="car-form-year" class="form-control" placeholder="2024" min="2000" max="2028" required>
+          </div>
+          <div class="form-group col-4">
+            <label for="car-form-category" class="required-field">Category</label>
+            <select id="car-form-category" class="form-select" required>
+              <option value="SUV">SUV</option>
+              <option value="Sedan">Sedan</option>
+              <option value="Coupe">Coupe</option>
+              <option value="EV">EV</option>
+            </select>
+          </div>
+          <div class="form-group col-4">
+            <label for="car-form-price" class="required-field">Price / Day ($)</label>
+            <input type="number" id="car-form-price" class="form-control" placeholder="150" min="10" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group col-4">
+            <label for="car-form-fuel" class="required-field">Fuel / Power</label>
+            <select id="car-form-fuel" class="form-select" required>
+              <option value="Petrol">Petrol</option>
+              <option value="Electric">Electric</option>
+              <option value="Hybrid">Hybrid</option>
+            </select>
+          </div>
+          <div class="form-group col-4">
+            <label for="car-form-transmission" class="required-field">Transmission</label>
+            <select id="car-form-transmission" class="form-select" required>
+              <option value="Automatic">Automatic</option>
+              <option value="Manual">Manual</option>
+            </select>
+          </div>
+          <div class="form-group col-4">
+            <label for="car-form-seats" class="required-field">Seats</label>
+            <input type="number" id="car-form-seats" class="form-control" placeholder="5" min="1" max="10" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="car-form-image" class="required-field">Image URL</label>
+          <input type="url" id="car-form-image" class="form-control" placeholder="https://images.unsplash.com/..." required>
+        </div>
+
+        <div class="form-group">
+          <label for="car-form-description">Vehicle Description</label>
+          <textarea id="car-form-description" class="form-control" rows="3" placeholder="Enter high-level details, unique aspects..."></textarea>
+        </div>
+
+        <div class="form-row modal-form-buttons">
+          <button type="button" class="btn btn-secondary col-6" id="btn-cancel-car-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary col-6" id="btn-save-car-form">Save Vehicle</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Processing / Success Backdrop (Global Dialog Overlay) -->
+  <div class="modal-overlay hidden" id="transaction-loading-modal">
+    <div class="transaction-modal-card">
+      <div class="processing-content" id="transaction-processing-state">
+        <div class="pulse-loader"></div>
+        <h3>Processing Payment</h3>
+        <p>Connecting to secure payment gateway. Please do not close this window...</p>
+      </div>
+      
+      <div class="success-content hidden" id="transaction-success-state">
+        <div class="success-checkmark">
+          <div class="check-icon">
+            <span class="icon-line line-tip"></span>
+            <span class="icon-line line-long"></span>
+            <div class="icon-circle"></div>
+            <div class="icon-fix"></div>
+          </div>
+        </div>
+        <h2>Booking Confirmed!</h2>
+        <p class="success-desc">Your payment simulation was processed successfully. Thank you for renting with RideRent!</p>
+        
+        <div class="receipt-box" id="transaction-receipt-details">
+          <!-- Dynamically populated -->
+        </div>
+
+        <button class="btn btn-primary btn-block btn-lg" id="btn-close-receipt">Go to My Bookings</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
