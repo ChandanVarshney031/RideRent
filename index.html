@@ -27,7 +27,7 @@
         <button class="nav-link" id="btn-nav-bookings" data-target="bookings-view">
           <i data-lucide="calendar"></i> My Bookings
         </button>
-        <button class="nav-link admin-toggle-btn" id="btn-nav-admin" data-target="admin-view">
+        <button class="nav-link admin-toggle-btn hidden" id="btn-nav-admin" data-target="admin-view">
           <i data-lucide="shield-check"></i> Admin Portal
         </button>
       </nav>
@@ -36,6 +36,26 @@
           <i data-lucide="sun" class="sun-icon"></i>
           <i data-lucide="moon" class="moon-icon"></i>
         </button>
+        
+        <!-- Auth Panel -->
+        <div class="auth-header-panel" id="auth-header-panel">
+          <!-- Guest state -->
+          <button class="btn btn-secondary btn-sm" id="btn-header-login">
+            <i data-lucide="log-in" style="width: 14px; height: 14px;"></i> Sign In
+          </button>
+          
+          <!-- Logged-in state (hidden by default) -->
+          <div class="user-profile-badge hidden" id="header-user-profile">
+            <div class="user-avatar" id="header-user-avatar">U</div>
+            <div class="user-info-text">
+              <span class="user-name" id="header-user-name">User Name</span>
+              <span class="role-tag" id="header-role-tag">User</span>
+            </div>
+            <button class="btn-logout-icon" id="btn-header-logout" title="Sign Out">
+              <i data-lucide="log-out" style="width: 14px; height: 14px;"></i>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </header>
@@ -174,17 +194,38 @@
 
     <!-- View 3: Admin Dashboard -->
     <section id="admin-view" class="app-view">
-      <div class="view-header flex-header">
-        <div>
-          <h2 class="view-title">Admin Dashboard</h2>
-          <p class="view-description">Control system statistics, manage reservations, and configure fleet inventory.</p>
-        </div>
-        <div class="header-actions">
-          <button class="btn btn-primary" id="btn-admin-add-car">
-            <i data-lucide="plus-circle"></i> Add New Vehicle
-          </button>
+      <!-- Access Denied State (shown to non-admins) -->
+      <div class="access-denied-container hidden" id="admin-unauthorized-content">
+        <div class="access-denied-card">
+          <div class="access-denied-icon">
+            <i data-lucide="shield-alert"></i>
+          </div>
+          <h2>Access Denied</h2>
+          <p>This section is restricted to administrators only. Please sign in with an administrator account to access the control panel.</p>
+          <div class="access-denied-actions">
+            <button class="btn btn-primary" id="btn-denied-login">
+              <i data-lucide="log-in"></i> Sign In as Admin
+            </button>
+            <button class="btn btn-secondary" id="btn-denied-home">
+              <i data-lucide="home"></i> Back to Catalog
+            </button>
+          </div>
         </div>
       </div>
+
+      <!-- Authorized Admin Dashboard Content -->
+      <div id="admin-authorized-content" style="width: 100%;">
+        <div class="view-header flex-header">
+          <div>
+            <h2 class="view-title">Admin Dashboard</h2>
+            <p class="view-description">Control system statistics, manage reservations, and configure fleet inventory.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-primary" id="btn-admin-add-car">
+              <i data-lucide="plus-circle"></i> Add New Vehicle
+            </button>
+          </div>
+        </div>
 
       <!-- Stats Counters Grid -->
       <div class="admin-stats-grid">
@@ -289,9 +330,9 @@
                 </tbody>
               </table>
             </div>
-          </div>
         </div>
       </div>
+      </div> <!-- /#admin-authorized-content -->
     </section>
   </main>
 
@@ -459,6 +500,80 @@
           <button type="submit" class="btn btn-primary col-6" id="btn-save-car-form">Save Vehicle</button>
         </div>
       </form>
+  <!-- Modal 4: Authentication (Login / Register) -->
+  <div class="modal-overlay hidden" id="auth-modal">
+    <div class="modal-container auth-modal-container">
+      <button class="modal-close" id="btn-close-auth-modal">
+        <i data-lucide="x"></i>
+      </button>
+      
+      <div class="auth-tabs">
+        <button class="auth-tab-btn active" data-tab="signin-tab">Sign In</button>
+        <button class="auth-tab-btn" data-tab="signup-tab">Sign Up</button>
+      </div>
+
+      <!-- Sign In Tab -->
+      <div class="auth-tab-content active" id="signin-tab">
+        <h2>Welcome Back</h2>
+        <p class="section-subtitle">Sign in to your premium RideRent account to proceed.</p>
+        
+        <form id="signin-form" class="modal-form">
+          <div class="form-group">
+            <label for="signin-email" class="required-field">Email Address</label>
+            <input type="email" id="signin-email" class="form-control" placeholder="your.email@example.com" required>
+          </div>
+          <div class="form-group">
+            <label for="signin-password" class="required-field">Password</label>
+            <input type="password" id="signin-password" class="form-control" placeholder="••••••••" required>
+          </div>
+          
+          <div class="alert alert-danger hidden" id="signin-error"></div>
+          
+          <button type="submit" class="btn btn-primary btn-block btn-lg">Sign In</button>
+        </form>
+
+        <!-- Quick Test Credentials Box -->
+        <div class="test-credentials-box">
+          <h4><i data-lucide="key-round" style="width: 14px; height: 14px;"></i> Quick Test Accounts</h4>
+          <div class="test-creds-grid">
+            <button class="btn-test-cred" data-email="user@riderent.com" data-pass="user123">
+              <span>User:</span> <code>user@riderent.com</code>
+            </button>
+            <button class="btn-test-cred" data-email="admin@riderent.com" data-pass="admin123">
+              <span>Admin:</span> <code>admin@riderent.com</code>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sign Up Tab -->
+      <div class="auth-tab-content" id="signup-tab">
+        <h2>Create Premium Account</h2>
+        <p class="section-subtitle">Register to manage your bookings and unlock exclusive benefits.</p>
+        
+        <form id="signup-form" class="modal-form">
+          <div class="form-group">
+            <label for="signup-name" class="required-field">Full Name</label>
+            <input type="text" id="signup-name" class="form-control" placeholder="Alex Smith" required>
+          </div>
+          <div class="form-group">
+            <label for="signup-email" class="required-field">Email Address</label>
+            <input type="email" id="signup-email" class="form-control" placeholder="your.email@example.com" required>
+          </div>
+          <div class="form-group">
+            <label for="signup-password" class="required-field">Password</label>
+            <input type="password" id="signup-password" class="form-control" placeholder="Min. 6 characters" minlength="6" required>
+          </div>
+          <div class="form-group">
+            <label for="signup-confirm-password" class="required-field">Confirm Password</label>
+            <input type="password" id="signup-confirm-password" class="form-control" placeholder="••••••••" minlength="6" required>
+          </div>
+          
+          <div class="alert alert-danger hidden" id="signup-error"></div>
+          
+          <button type="submit" class="btn btn-primary btn-block btn-lg">Create Account</button>
+        </form>
+      </div>
     </div>
   </div>
 

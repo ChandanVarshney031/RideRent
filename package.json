@@ -1,14 +1,19 @@
 {
-  "name": "riderent",
+  "name": "riderent-workspace",
   "private": true,
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
+    "install-all": "npm install && npm run install-backend && npm run install-frontend",
+    "install-backend": "cd backend && npm install",
+    "install-frontend": "cd frontend && npm install --legacy-peer-deps",
+    "seed": "cd backend && node seed.js",
+    "backend": "cd backend && npm run dev",
+    "frontend": "cd frontend && npm run dev",
+    "dev": "concurrently --kill-others-on-fail \"npm run backend\" \"npm run frontend\"",
+    "build": "cd frontend && npm run build"
   },
   "devDependencies": {
-    "vite": "^5.2.0"
+    "concurrently": "^8.2.2"
   }
 }

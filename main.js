@@ -13,12 +13,21 @@ import {
   addReview
 } from "./src/storage.js";
 import { getAdminDashboardStats } from "./src/admin.js";
+import {
+  getCurrentUser,
+  loginUser,
+  registerUser,
+  logoutUser,
+  initializeUserDatabase
+} from "./src/auth.js";
 
 // State management
 let activeView = "explore-view";
 let selectedCar = null;
 let bookingDates = { start: "", end: "" };
 let activeAdminTab = "tab-bookings";
+let currentUser = null;
+let checkoutPausedCar = null;
 
 // Date utility functions
 function getDaysBetween(startStr, endStr) {
@@ -34,10 +43,53 @@ function formatDateDisplay(dateStr) {
   return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
+// Update User Authentication Panel UI
+function updateAuthUI() {
+  const loginBtn = document.getElementById("btn-header-login");
+  const userBadge = document.getElementById("header-user-profile");
+  const userNameEl = document.getElementById("header-user-name");
+  const roleTagEl = document.getElementById("header-role-tag");
+  const userAvatarEl = document.getElementById("header-user-avatar");
+  const adminNavBtn = document.getElementById("btn-nav-admin");
+  
+  if (currentUser) {
+    loginBtn.classList.add("hidden");
+    userBadge.classList.remove("hidden");
+    userNameEl.textContent = currentUser.name;
+    
+    roleTagEl.textContent = currentUser.role;
+    roleTagEl.className = `role-tag ${currentUser.role.toLowerCase()}`;
+    
+    userAvatarEl.textContent = currentUser.name.charAt(0).toUpperCase();
+    
+    if (currentUser.role === "Admin") {
+      adminNavBtn.classList.remove("hidden");
+    } else {
+      adminNavBtn.classList.add("hidden");
+      if (activeView === "admin-view") {
+        switchView("explore-view");
+      }
+    }
+  } else {
+    loginBtn.classList.remove("hidden");
+    userBadge.classList.add("hidden");
+    adminNavBtn.classList.add("hidden");
+    
+    if (activeView === "admin-view") {
+      switchView("explore-view");
+    }
+  }
+}
+
 // Initial Loading & View Router
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
   // Setup theme
   initTheme();
+  
+  // Initialize Local User DB & Session
+  initializeUserDatabase();
+  currentUser = await getCurrentUser();
+  updateAuthUI();
   
   // Set current date in footer
   const footerTime = document.getElementById("footer-time-display");
@@ -117,7 +169,18 @@ function switchView(viewId) {
   } else if (viewId === "bookings-view") {
     renderCustomerBookings();
   } else if (viewId === "admin-view") {
-    renderAdminDashboard();
+    const authorizedContent = document.getElementById("admin-authorized-content");
+    const unauthorizedContent = document.getElementById("admin-unauthorized-content");
+    
+    if (currentUser && currentUser.role === "Admin") {
+      authorizedContent.classList.remove("hidden");
+      unauthorizedContent.classList.add("hidden");
+      renderAdminDashboard();
+    } else {
+      authorizedContent.classList.add("hidden");
+      unauthorizedContent.classList.remove("hidden");
+      lucide.createIcons();
+    }
   }
 }
 
@@ -646,7 +709,12 @@ function openDetailsModal(car) {
   // Proceed checkout listener
   document.getElementById("btn-proceed-checkout").addEventListener("click", () => {
     modal.classList.add("hidden");
-    openCheckoutModal();
+    if (!currentUser) {
+      checkoutPausedCar = car;
+      document.getElementById("auth-modal").classList.remove("hidden");
+    } else {
+      openCheckoutModal();
+    }
   });
 
   modal.classList.remove("hidden");
@@ -670,6 +738,17 @@ function openCheckoutModal() {
 
   // Clear inputs
   document.getElementById("checkout-payment-form").reset();
+
+  // Pre-fill user information if logged in
+  if (currentUser) {
+    document.getElementById("checkout-name").value = currentUser.name;
+    document.getElementById("checkout-name").disabled = true;
+    document.getElementById("checkout-email").value = currentUser.email;
+    document.getElementById("checkout-email").disabled = true;
+  } else {
+    document.getElementById("checkout-name").disabled = false;
+    document.getElementById("checkout-email").disabled = false;
+  }
 
   summaryDetails.innerHTML = `
     <h2>Booking Summary</h2>
@@ -814,13 +893,38 @@ function processPayment(name, email, cardName, paymentMethod) {
    ========================================== */
 
 function renderCustomerBookings() {
-  const emailInput = document.getElementById("lookup-email-input").value.trim().toLowerCase();
+  const lookupCard = document.querySelector(".booking-lookup-card");
+  const lookupRow = document.querySelector(".lookup-form-row");
+  const emailInputEl = document.getElementById("lookup-email-input");
   const resultSec = document.getElementById("lookup-results-section");
   const listGrid = document.getElementById("customer-bookings-list");
 
-  if (!emailInput) {
-    resultSec.classList.add("hidden");
-    return;
+  let emailInput = "";
+  if (currentUser) {
+    emailInput = currentUser.email.trim().toLowerCase();
+    lookupCard.querySelector("h3").innerHTML = `<i data-lucide="check-circle-2" style="color:var(--success);"></i> Secure Personal Rentals`;
+    lookupCard.querySelector("p").innerHTML = `Logged in as <strong class="text-gradient">${currentUser.name} (${currentUser.email})</strong>. Managing your premium vehicle reservations.`;
+    lookupRow.classList.add("hidden");
+  } else {
+    emailInput = emailInputEl.value.trim().toLowerCase();
+    lookupCard.querySelector("h3").innerHTML = `<i data-lucide="search"></i> Locate Your Rentals`;
+    lookupCard.querySelector("p").innerHTML = `Enter the email address you used to book your car to view details and history. Or <a href="#" id="bookings-signin-link" style="color:var(--accent-primary);font-weight:600;text-decoration:none;">Sign In</a> for instant access.`;
+    lookupRow.classList.remove("hidden");
+    
+    // Add event listener to dynamically created signin link
+    const signinLink = document.getElementById("bookings-signin-link");
+    if (signinLink) {
+      signinLink.addEventListener("click", (e) => {
+        e.preventDefault();
+        document.getElementById("auth-modal").classList.remove("hidden");
+      });
+    }
+
+    if (!emailInput) {
+      resultSec.classList.add("hidden");
+      lucide.createIcons();
+      return;
+    }
   }
 
   const bookings = getBookings();
@@ -1252,5 +1356,126 @@ function setupEventListeners() {
   document.getElementById("btn-close-receipt").addEventListener("click", () => {
     document.getElementById("transaction-loading-modal").classList.add("hidden");
     switchView("bookings-view");
+  });
+
+  /* ==========================================
+     AUTHENTICATION EVENT LISTENERS
+     ========================================== */
+
+  // Show Auth Modal
+  document.getElementById("btn-header-login").addEventListener("click", () => {
+    document.getElementById("auth-modal").classList.remove("hidden");
+    document.getElementById("signin-error").classList.add("hidden");
+    document.getElementById("signup-error").classList.add("hidden");
+    document.getElementById("signin-form").reset();
+    document.getElementById("signup-form").reset();
+  });
+
+  // Close Auth Modal
+  document.getElementById("btn-close-auth-modal").addEventListener("click", () => {
+    document.getElementById("auth-modal").classList.add("hidden");
+    checkoutPausedCar = null;
+  });
+
+  // Header Sign Out
+  document.getElementById("btn-header-logout").addEventListener("click", () => {
+    logoutUser();
+    currentUser = null;
+    updateAuthUI();
+    switchView("explore-view");
+  });
+
+  // Switch Auth Tabs
+  document.querySelectorAll(".auth-tab-btn").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      document.querySelectorAll(".auth-tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".auth-tab-content").forEach(tc => tc.classList.remove("active"));
+      
+      e.currentTarget.classList.add("active");
+      const targetTabId = e.currentTarget.getAttribute("data-tab");
+      document.getElementById(targetTabId).classList.add("active");
+    });
+  });
+
+  // Click Test Credentials
+  document.querySelectorAll(".btn-test-cred").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      const email = e.currentTarget.getAttribute("data-email");
+      const pass = e.currentTarget.getAttribute("data-pass");
+      document.getElementById("signin-email").value = email;
+      document.getElementById("signin-password").value = pass;
+    });
+  });
+
+  // Sign In Submit Form
+  document.getElementById("signin-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = document.getElementById("signin-email").value;
+    const password = document.getElementById("signin-password").value;
+    const errorEl = document.getElementById("signin-error");
+    
+    errorEl.classList.add("hidden");
+    try {
+      const result = await loginUser(email, password);
+      currentUser = result.user;
+      updateAuthUI();
+      document.getElementById("auth-modal").classList.add("hidden");
+      
+      // Resume checkout if it was paused
+      if (checkoutPausedCar) {
+        openCheckoutModal();
+        checkoutPausedCar = null;
+      }
+    } catch (err) {
+      errorEl.textContent = err.message;
+      errorEl.classList.remove("hidden");
+    }
+  });
+
+  // Sign Up Submit Form
+  document.getElementById("signup-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = document.getElementById("signup-name").value;
+    const email = document.getElementById("signup-email").value;
+    const password = document.getElementById("signup-password").value;
+    const confirmPass = document.getElementById("signup-confirm-password").value;
+    const errorEl = document.getElementById("signup-error");
+    
+    errorEl.classList.add("hidden");
+    if (password !== confirmPass) {
+      errorEl.textContent = "Passwords do not match.";
+      errorEl.classList.remove("hidden");
+      return;
+    }
+    
+    try {
+      const result = await registerUser(name, email, password);
+      currentUser = result.user;
+      updateAuthUI();
+      document.getElementById("auth-modal").classList.add("hidden");
+      
+      // Resume checkout if it was paused
+      if (checkoutPausedCar) {
+        openCheckoutModal();
+        checkoutPausedCar = null;
+      }
+    } catch (err) {
+      errorEl.textContent = err.message;
+      errorEl.classList.remove("hidden");
+    }
+  });
+
+  // Access Denied actions
+  document.getElementById("btn-denied-login").addEventListener("click", () => {
+    document.getElementById("auth-modal").classList.remove("hidden");
+    // Direct signin tab active
+    document.querySelectorAll(".auth-tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".auth-tab-content").forEach(tc => tc.classList.remove("active"));
+    document.querySelector('.auth-tab-btn[data-tab="signin-tab"]').classList.add("active");
+    document.getElementById("signin-tab").classList.add("active");
+  });
+  
+  document.getElementById("btn-denied-home").addEventListener("click", () => {
+    switchView("explore-view");
   });
 }
