@@ -6,7 +6,8 @@ import AdminPortal from "./pages/AdminPortal";
 import AuthModal from "./components/AuthModal";
 import CarDetailModal from "./components/CarDetailModal";
 import CheckoutModal from "./components/CheckoutModal";
-import { Car, Compass, Calendar, ShieldCheck, Sun, Moon, LogIn, LogOut } from "lucide-react";
+import AddCarModal from "./components/AddCarModal";
+import { Car, Compass, Calendar, ShieldCheck, Sun, Moon, LogIn, LogOut, PlusCircle } from "lucide-react";
 
 export default function App() {
   const { currentUser, logout, loading } = useContext(AuthContext);
@@ -17,11 +18,14 @@ export default function App() {
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [isAddCarOpen, setIsAddCarOpen] = useState(false);
 
   // Active Car & Dates State
   const [selectedCar, setSelectedCar] = useState(null);
   const [bookingDates, setBookingDates] = useState({ start: "", end: "" });
   const [checkoutPausedCar, setCheckoutPausedCar] = useState(null);
+  const [listCarAfterAuth, setListCarAfterAuth] = useState(false);
+  const [exploreKey, setExploreKey] = useState(0);
 
   // Setup theme
   useEffect(() => {
@@ -49,6 +53,25 @@ export default function App() {
       setIsCheckoutOpen(true);
       setCheckoutPausedCar(null);
     }
+    // If list car was requested, open it
+    if (listCarAfterAuth) {
+      setIsAddCarOpen(true);
+      setListCarAfterAuth(false);
+    }
+  };
+
+  const handleListYourCarClick = () => {
+    if (!currentUser) {
+      setListCarAfterAuth(true);
+      setIsAuthOpen(true);
+    } else {
+      setIsAddCarOpen(true);
+    }
+  };
+
+  const handleAddCarSuccess = () => {
+    setExploreKey(prev => prev + 1);
+    setActiveView("explore-view");
   };
 
   const handleOpenDetail = (car) => {
@@ -98,6 +121,13 @@ export default function App() {
             >
               <Calendar size={16} /> My Bookings
             </button>
+            <button
+              className="nav-link add-vehicle-btn"
+              onClick={handleListYourCarClick}
+              style={{ display: "flex", alignItems: "center", gap: 6 }}
+            >
+              <PlusCircle size={16} /> List Your Car
+            </button>
             {currentUser && currentUser.role === "Admin" && (
               <button
                 className={`nav-link admin-toggle-btn ${activeView === "admin-view" ? "active" : ""}`}
@@ -142,6 +172,7 @@ export default function App() {
       <main className="app-main container">
         {activeView === "explore-view" && (
           <Explore
+            key={exploreKey}
             bookingDates={bookingDates}
             setBookingDates={setBookingDates}
             onOpenDetail={handleOpenDetail}
@@ -176,6 +207,7 @@ export default function App() {
         onClose={() => {
           setIsAuthOpen(false);
           setCheckoutPausedCar(null);
+          setListCarAfterAuth(false);
         }}
         onAuthSuccess={handleAuthSuccess}
       />
@@ -196,6 +228,12 @@ export default function App() {
         car={selectedCar}
         bookingDates={bookingDates}
         onBookingSuccess={handleBookingSuccess}
+      />
+
+      <AddCarModal
+        isOpen={isAddCarOpen}
+        onClose={() => setIsAddCarOpen(false)}
+        onSuccess={handleAddCarSuccess}
       />
     </>
   );

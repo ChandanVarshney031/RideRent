@@ -29,8 +29,8 @@ router.get("/:id", async (req, res) => {
   }
 });
 
-// Add new vehicle (Admin only)
-router.post("/", auth, admin, async (req, res) => {
+// Add new vehicle (Any logged-in user)
+router.post("/", auth, async (req, res) => {
   try {
     const { brand, model, year, category, price, fuel, transmission, seats, image, description, featured } = req.body;
     
